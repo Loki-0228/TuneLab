@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +22,7 @@ internal static class AudioEngine
     public static INotifiableProperty<int> SampleRate { get; } = new NotifiableProperty<int>(44100);
     public static double CurrentTime => mAudioSampleProvider.CurrentTime;
     public static double MasterGain { get; set; } = 0;
+    internal static volatile bool IsLocalOutputMutedByDawBridge;
     public static double EndTime => AudioGraph.EndTime;
     public static INotifiableProperty<int> BufferSize { get; } = new NotifiableProperty<int>(1024);
     public static INotifiableProperty<string> CurrentDriver { get; } = new NotifiableProperty<string>(string.Empty);
@@ -123,6 +124,122 @@ internal static class AudioEngine
     {
         mAudioSampleProvider.Seek(time);
         ProgressChanged?.Invoke();
+    }
+
+    internal static void SyncPlayheadFromDawBridge(double time)
+    {
+        if (!double.IsFinite(time) || time < 0)
+            return;
+        try
+        {
+            mAudioSampleProvider.Seek(time);
+            ProgressChanged?.Invoke();
+        }
+        catch { }
+    }
+
+    internal static void RenderForBridge(
+        double startTimeSec,
+        int dawSampleRate,
+        int numFrames,
+        Span<float> leftOut,
+        Span<float> rightOut,
+        bool freeRun,
+        ref float[] scratchInterleaved)
+    {
+        leftOut.Clear();
+        rightOut.Clear();
+        if (numFrames <= 0 || dawSampleRate <= 0)
+            return;
+
+        int srcRate = Math.Max(1, AudioGraph.SampleRate);
+        float masterVolume = MasterGain == 0 ? 1f : (float)MusicTheory.dB2Level(MasterGain);
+
+        if (freeRun)
+        {
+            // Free Run 模式：直接拉取 TuneLab 当前播放位置（含钢琴键预览）
+            int needed = numFrames * 2;
+            if (scratchInterleaved.Length < needed)
+                scratchInterleaved = new float[needed];
+            Array.Clear(scratchInterleaved, 0, needed);
+            mAudioSampleProvider.ReadCore(scratchInterleaved, 0, numFrames);
+            for (int i = 0; i < numFrames; i++)
+            {
+                leftOut[i] = scratchInterleaved[i * 2];
+                rightOut[i] = scratchInterleaved[i * 2 + 1];
+            }
+            return;
+        }
+
+        if (dawSampleRate == srcRate)
+        {
+            long startSampleLong = (long)Math.Round(startTimeSec * srcRate);
+            long endSampleLong = startSampleLong + numFrames;
+            if (endSampleLong <= 0 || startSampleLong >= int.MaxValue - numFrames)
+                return;
+
+            int dstStart = startSampleLong < 0 ? (int)(-startSampleLong) : 0;
+            int srcStart = startSampleLong < 0 ? 0 : (int)startSampleLong;
+            int count = numFrames - dstStart;
+            if (count <= 0)
+                return;
+
+            int needed = count * 2;
+            if (scratchInterleaved.Length < needed)
+                scratchInterleaved = new float[needed];
+            Array.Clear(scratchInterleaved, 0, needed);
+
+            try { AudioGraph.MixData(srcStart, srcStart + count, true, scratchInterleaved, 0); }
+            catch { return; }
+
+            for (int i = 0; i < count; i++)
+            {
+                leftOut[dstStart + i] = scratchInterleaved[i * 2] * masterVolume;
+                rightOut[dstStart + i] = scratchInterleaved[i * 2 + 1] * masterVolume;
+            }
+            return;
+        }
+
+        // 跨采样率连续线性插值（不修改 TuneLab 工程采样率，避免触发重合成）
+        double ratio = (double)srcRate / dawSampleRate;
+        double srcStartPos = startTimeSec * srcRate;
+        double srcEndPos = srcStartPos + (numFrames - 1) * ratio;
+        if (srcEndPos < 0 || srcStartPos >= int.MaxValue - 4)
+            return;
+
+        int minIdx = Math.Max(0, (int)Math.Floor(srcStartPos));
+        int maxIdx = Math.Min(int.MaxValue - 2, (int)Math.Ceiling(srcEndPos) + 1);
+        int srcCount = maxIdx - minIdx + 1;
+        if (srcCount <= 0)
+            return;
+
+        int srcNeeded = srcCount * 2;
+        if (scratchInterleaved.Length < srcNeeded)
+            scratchInterleaved = new float[srcNeeded];
+        Array.Clear(scratchInterleaved, 0, srcNeeded);
+
+        try { AudioGraph.MixData(minIdx, minIdx + srcCount, true, scratchInterleaved, 0); }
+        catch { return; }
+
+        for (int i = 0; i < numFrames; i++)
+        {
+            double pos = srcStartPos + i * ratio;
+            if (pos < minIdx)
+                continue;
+            int idx0 = (int)Math.Floor(pos) - minIdx;
+            if (idx0 < 0 || idx0 >= srcCount)
+                continue;
+            int idx1 = Math.Min(idx0 + 1, srcCount - 1);
+            float frac = (float)(pos - Math.Floor(pos));
+
+            float l0 = scratchInterleaved[idx0 * 2];
+            float r0 = scratchInterleaved[idx0 * 2 + 1];
+            float l1 = scratchInterleaved[idx1 * 2];
+            float r1 = scratchInterleaved[idx1 * 2 + 1];
+
+            leftOut[i] = (l0 + (l1 - l0) * frac) * masterVolume;
+            rightOut[i] = (r0 + (r1 - r0) * frac) * masterVolume;
+        }
     }
 
     internal static void ConfigureComparison(ComparisonAudio audio, double origin, double from, double to, bool loop, bool returnOnPause)
@@ -483,6 +600,16 @@ internal static class AudioEngine
         public double CurrentTime => Playback.Time;
 
         public void Read(float[] buffer, int offset, int count)
+        {
+            if (IsLocalOutputMutedByDawBridge)
+            {
+                Array.Clear(buffer, offset, count * 2);
+                return;
+            }
+            ReadCore(buffer, offset, count);
+        }
+
+        public void ReadCore(float[] buffer, int offset, int count)
         {
             try { Playback.Read(mAudioGraph, buffer, offset, count); }
             catch { }

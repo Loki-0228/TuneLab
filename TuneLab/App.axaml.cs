@@ -51,6 +51,7 @@ public partial class App : Application
                 desktop.Exit += (s, e) =>
                 {
                     HostLifetime.Shutdown();   // 先取消插件侧长任务（按钮、进度弹窗），再拆引擎
+                    DawBridgeServer.Destroy();
                     ExtensionManager.LaunchPendingUninstalls();
                     ExtensionManager.Destroy();
                     AudioEngine.Destroy();
@@ -107,6 +108,9 @@ public partial class App : Application
 
                 // 获取主线程SynchronizationContext
                 var context = SynchronizationContext.Current ?? throw new InvalidOperationException("SynchronizationContext.Current is null");
+
+                // DAW Bridge（默认开，可在设置 → Audio 开关）：通过共享内存响应 DAW 中 TuneLabBridge.vst3 的音频与走带同步请求。
+                DawBridgeServer.Init(context);
 
                 // 监听其他实例的启动参数
                 Task.Run(() =>

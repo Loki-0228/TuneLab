@@ -38,4 +38,6 @@ internal class SettingsFile
     // 命令桥（本机的外部进程经命名管道驱动这个 TuneLab，见 docs/command-surface.md §7）。默认关：
     // 它是一条对外的控制通道，开不开必须是用户的明示选择。
     public bool CommandBridgeEnabled { get; set; } = false;
+    // DAW Bridge：通过本地共享内存把 TuneLab 实时/离线音频发送到 DAW 中的 TuneLabBridge.vst3 插件。
+    public bool DawBridgeEnabled { get; set; } = true;
 }

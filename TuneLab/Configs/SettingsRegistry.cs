@@ -117,6 +117,9 @@ internal static class SettingsRegistry
         "Buffer Size", IntCombo(D.BufferSize, 64, 128, 256, 512, 1024, 2048, 4096, 8192), D.BufferSize);
     public static readonly SettingItem<string> PianoKeySamplesPath = Str("PianoKeySamplesPath", SettingTab.Audio,
         "Piano Key Samples", TextBoxConfig.Create(), D.PianoKeySamplesPath, patterns: ["*.sf2"], pickerName: "SoundFont");
+    public static readonly SettingItem<bool> DawBridgeEnabled = Bool("DawBridgeEnabled", SettingTab.Audio,
+        "DAW Bridge (send audio to TuneLabBridge VST3)", CheckBoxConfig.Create(D.DawBridgeEnabled), D.DawBridgeEnabled,
+        description: "When on, TuneLab exposes a local shared-memory audio bridge so the TuneLabBridge VST3 plugin in your DAW can stream audio and synchronize transport in real time or during offline export.");
 
     // ── Appearance ──
     public static readonly SettingItem<string> InterfaceFontFamily = Str("InterfaceFontFamily", SettingTab.Appearance,
@@ -183,7 +186,7 @@ internal static class SettingsRegistry
         // General
         Language, AutoSaveInterval, AutoSaveMaxCount, MaxParallelSynthesisTasks, AgentMaxToolResultChars, CommandBridgeEnabled,
         // Audio
-        MasterGain, AudioDriver, AudioDevice, SampleRate, BufferSize, PianoKeySamplesPath,
+        MasterGain, AudioDriver, AudioDevice, SampleRate, BufferSize, PianoKeySamplesPath, DawBridgeEnabled,
         // Appearance
         InterfaceFontFamily, BackgroundImagePath, BackgroundImageOpacity, TrackHueChangeRate,
         // Editing

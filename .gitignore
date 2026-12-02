@@ -459,3 +459,8 @@ $RECYCLE.BIN/
 # Python 工具脚本（tools/icons）的字节码缓存
 __pycache__/
 *.pyc
+
+# DAW Bridge (VST3 plugin) build outputs and third-party SDK
+/daw-bridge/vst3/out/
+/daw-bridge/vst3/third_party/
+/daw-bridge/tests/out/
