@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using TuneLab.Configs;
 using TuneLab.I18N;
+using TuneLab.Agent;
 
 // 命名空间跟随本目录既有文件用 TuneLab.UI（**不要** TuneLab.UI.Settings：那会在 TuneLab.UI 内部
 // 把名字 Settings 解析成命名空间而不是 Configs.Settings 那个类，整片文件当场编译不过）。
@@ -103,6 +104,7 @@ internal static class ExternalAgentOnboarding
         // 必须告诉它这件事，否则它要么擅自存，要么做完就走、改动留在撤销栈里，用户下次打开才发现。
         sb.AppendLine("- Don't save my project unless I ask you to: until then your edits live in the app's undo stack.");
         sb.AppendLine("  Tell me when you are done so I can review and save.");
+        sb.AppendLine("- " + AgentComparisonWorkflow.Guidance);
         sb.AppendLine("- If a command says TuneLab is not reachable, show me exactly what it printed.");        sb.AppendLine();
         // 记忆那一段：只让它记【门】，不让它记门后的东西。命令清单/参数/版本会随版本漂移，记住了
         // 就会自信地调一条不存在的命令；而"有这道门、门在哪、几条铁律"是稳定的。

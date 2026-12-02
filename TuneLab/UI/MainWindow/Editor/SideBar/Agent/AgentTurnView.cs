@@ -3,6 +3,8 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.Media.Imaging;
+using System.IO;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -76,9 +78,33 @@ internal sealed class AgentTurnView
                 SealReasoning();
                 AddUserInterjection(u.Text);
                 break;
+            case AgentToolEvidence images:
+                SealText();
+                SealReasoning();
+                AddEvidence(images);
+                break;
             case AgentRoundUsage g:
                 AccumulateRunningUsage(g.PromptTokens, g.CompletionTokens, g.TotalTokens);
                 break;
+        }
+    }
+
+    void AddEvidence(AgentToolEvidence evidence)
+    {
+        mContent.Children.Add(new TextBlock
+        {
+            Text = "音频诊断图 · 点击放大", FontSize = 12,
+            Foreground = Style.LIGHT_WHITE.Opacity(0.7).ToBrush(), Margin = new(0, 6, 0, 3)
+        });
+        foreach (var part in evidence.Images)
+        {
+            if (part.Data is not { Length: > 0 } bytes) continue;
+            using var stream = new MemoryStream(bytes);
+            var bitmap = new Bitmap(stream);
+            var image = new Image { Source = bitmap, Stretch = Stretch.Uniform, MaxHeight = 320 };
+            image.Cursor = new Cursor(StandardCursorType.Hand);
+            image.PointerPressed += (_, e) => { e.Handled = true; ImagePreviewOverlay.Show(image, bitmap); };
+            mContent.Children.Add(image);
         }
     }
 

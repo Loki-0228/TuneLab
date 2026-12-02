@@ -36,6 +36,9 @@ internal sealed class ScriptApp
     // 当前工程对象（脚本的工程数据入口）。
     public ScriptProject CurrentProject() => mProject;
 
+    // 编辑器比对会话：快照轨写入工程；试听配置与传输控制在脚本成功后统一应用。
+    public ScriptComparison Comparison() => mContext.Comparison;
+
     // 钢琴窗当前打开编辑的 midi part；未打开返回 null。
     public ScriptPart? CurrentPart()
     {

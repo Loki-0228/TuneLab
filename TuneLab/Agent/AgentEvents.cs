@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace TuneLab.Agent;
 
 // AgentRunner 处理一轮用户输入过程中按序发出的进度事件，供 UI 渲染分步指示（流式文本 + 工具调用过程可见）。
@@ -25,3 +27,5 @@ internal sealed record AgentRoundUsage(int PromptTokens, int CompletionTokens, i
 // 用户在生成过程中插话：runner 在轮边界（tool 结果已全配对、或模型刚给出无工具的答复）把 pending 文本作为一条 user 消息
 // 注入续跑，并发此事件——UI 据此在当前 turn 视图里按时间顺序行内渲染一个用户小气泡（区别于落在 ctx.View 顶部的常规用户气泡）。
 internal sealed record AgentUserInterjection(string Text) : AgentEvent;
+
+internal sealed record AgentToolEvidence(string Text, IReadOnlyList<AgentContentPart> Images) : AgentEvent;

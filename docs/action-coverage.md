@@ -97,7 +97,7 @@
 一行一个入口。**入口**列是这个文件里的稳定 key（菜单项取显示名字面量、按钮/开关取变量名；同名的按出现
 次序加 `#2`），**不带行号**——行号天天变，那样这张表会因为无关改动天天红。
 
-**175 个入口**：`action` 32 · `command` 15 · `script` 73 · `pending` 0 · `dialog` 35 · `internal` 19 · `by-design` 1 · `todo` 0
+**176 个入口**：`action` 32 · `command` 15 · `script` 73 · `pending` 0 · `dialog` 35 · `internal` 20 · `by-design` 1 · `todo` 0
 
 #### TuneLab/App.axaml.cs
 
@@ -314,6 +314,7 @@
 
 | 入口 | 种类 | 裁决 | 说明 |
 |---|---|---|---|
+| edit | button | `internal` | 可选 IEffectSynthesisEditor 内嵌编辑器的呈现入口；参数仍可由脚本 effect.properties 表达，编辑视图状态归插件管理 |
 | mAddButton | button | `internal` | 点开效果器类型菜单（真正的入口是菜单项那一行） |
 | No effect installed | menu | `internal` | 禁用的占位项，点了什么也不会发生 |
 | EffectManager.GetDisplayName | menu | `script` | part.addEffect |

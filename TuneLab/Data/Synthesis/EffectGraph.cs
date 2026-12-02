@@ -443,6 +443,17 @@ internal sealed class EffectGraph : IDisposable
         // 已被弃（输入消失等）：销毁本节点、不据其输出级联。否则正常收尾据新输出段级联下游。
         if (node.Removed)
             DisposeAndRemove(node);
+        else if (!errored && EffectManager.GetInitedEngine(node.Effect.Type) is IEffectSynthesisEditor editor)
+        {
+            // 编辑区域可能锚在已被重渲染的音频上；由插件返回清理后的值，宿主仍统一负责保存/撤销。
+            try
+            {
+                var before = node.Effect.Properties.GetInfo();
+                var after = editor.ReconcileEditorProperties(mPart.RuntimeId + ":" + node.Effect.Id, before);
+                if (!before.Equals(after)) { node.Effect.Properties.SetInfo(after); node.Effect.Commit(); }
+            }
+            catch (Exception ex) { Log.ErrorAttributed("Effect editor state reconciliation failed", ex); }
+        }
 
         // reconcile 据新输出段级联下游 + 刷新链尾 + pump 其余。Process 同步完成时本调用在 Pump 内重入，
         // RequestSchedule 只置脏由当前循环再跑一趟；异步完成时起新调度。
@@ -508,7 +519,23 @@ internal sealed class EffectGraph : IDisposable
                     stale.Add(key);
             }
             foreach (var key in stale)
+            {
+                var old = mVoiceUpstreams[key];
+                double origin = mPart.TempoManager.GetTime(mPart.Pos.Value);
+                var range = new SynthesisRange(old.StartTime - origin, old.EndTime - origin);
+                foreach (var effect in mPart.Effects)
+                {
+                    if (EffectManager.GetInitedEngine(effect.Type) is not IEffectSynthesisEditor editor) continue;
+                    try
+                    {
+                        var before = effect.Properties.GetInfo();
+                        var after = editor.InvalidateEditorProperties(mPart.RuntimeId + ":" + effect.Id, before, range);
+                        if (!before.Equals(after)) { effect.Properties.SetInfo(after); effect.Commit(); }
+                    }
+                    catch (Exception ex) { Log.ErrorAttributed("Effect editor input invalidation failed", ex); }
+                }
                 mVoiceUpstreams.Remove(key);
+            }
         }
         return result;
     }
@@ -976,6 +1003,9 @@ internal sealed class EffectGraph : IDisposable
     //    汇到 DirtySink（→ 图标 Pending 并调度）；颗粒事件照发给插件，仅作缓存提示。——
     sealed class EffectContext : IEffectSynthesisContext, IDisposable
     {
+        public string InstanceId => mPart.RuntimeId + ":" + mEffect.Id;
+        public double PartStartTime => mPart.TempoManager.GetTime(mPart.Pos.Value);
+
         public EffectContext(MidiPart part, IEffect effect, UpstreamSegment input)
         {
             mPart = part;

@@ -15,6 +15,23 @@ internal static class ScriptLibrary
     const string Ext = ".js";
     static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
+    // 随宿主提供的工具只在用户库尚无同名文件时安装，保留用户自己的修改。
+    internal static void InstallBundledTools()
+    {
+        string bundled = Path.Combine(PathManager.ResourcesFolder, "Scripts");
+        if (!Directory.Exists(bundled)) return;
+        try
+        {
+            PathManager.MakeSureExist(PathManager.ScriptsFolder);
+            foreach (string source in Directory.EnumerateFiles(bundled, "*.js"))
+            {
+                string target = Path.Combine(PathManager.ScriptsFolder, Path.GetFileName(source));
+                if (!File.Exists(target)) File.Copy(source, target, false);
+            }
+        }
+        catch (Exception ex) { Log.Warning("Failed to install bundled script tools: " + ex.Message); }
+    }
+
     // 库内全部脚本名（去扩展），按名升序（OrdinalIgnoreCase）。目录不存在或读失败 → 空列表。
     public static List<string> List()
     {

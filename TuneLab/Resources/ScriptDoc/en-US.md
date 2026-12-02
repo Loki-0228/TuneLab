@@ -1,5 +1,19 @@
 # Script API Manual
 
+## Timeline comparison: `tl.comparison()`
+
+The bundled comparison tools use the normal arrangement timeline. Ctrl+Alt+A calls `captureSelectedNotes(name?)`: only selected piano-roll notes are archived, with no whole-part fallback. Each version preserves independent editable MIDI/audio tracks and an aligned audition WAV cache. MIDI notes, pitch, phonemes, automation, vibrato, source/engine, effects and properties are retained; unselected notes are omitted. Editing a version updates its audition cache after synthesis. Mixed audio containing overlapping unselected notes is not reused; the selected-note copy is rendered instead.
+
+`const c = tl.comparison();` exposes `captureSelectedNotes(name?)`, `capture(name?)` (selected notes first), `captureRange(name?)` (explicit arrangement/piano ranges or selected parts), `versions()`, `editableTracks(index?)` (fresh editable track handles for that version, default selected, excluding its audition track), `select(index)` (1-based), `next()`, `discard(index?)` (defaults to selected and removes both editable/audition tracks), `setLoop(startTick,endTick)` (absolute ticks), `useSelection()`, `play()`, `pause()`, `stop()` and `exit()`. Writable booleans `loop` and `returnOnPause` both default to true. Version information has `index`, `label`, `name`, `duration` in seconds, and `active`.
+
+The separate menu action for audio/arrangement ranges calls `captureRange()`. Editable tracks retain their original positions and tempo context; audition tracks align to the first version. Audio sources own an independent copy of selected samples. Cache includes part output and track gain/pan, independent of source mute/solo; master gain is applied during playback. Switching preserves the shared timeline position with a 5 ms fade. Space plays/pauses, returning to the playback starting point. Draw a range over audition tracks to loop it.
+
+Defaults: Ctrl+Alt+A captures; Ctrl+Alt+B switches; Ctrl+Alt+L loops the selection; Ctrl+Alt+P plays/pauses; Ctrl+Alt+Backspace discards; Ctrl+Alt+E exits. Defaults only apply to unoccupied bindings. The Scripts menu also offers an arbitrary version picker.
+
+Playback changes are staged until success; errors/preview roll back created tracks/files. Discarded WAV files remain for undo/redo. Editable content and audio persist in project files (.tlpx can bundle WAVs); version-management state is process-local, so reopening can start a new comparison from editable tracks. Earlier WAV-only versions cannot recover MIDI edits and must be captured again. Limits: five minutes per version, 64 versions, 512 MB of active audition audio.
+
+For audible AI edits, first capture a before-change baseline and an independent candidate from the confirmed selection. Captured parts become available after that script succeeds. In a subsequent run, resolve the candidate from fresh `versions()` results using its returned label/name, then edit only `editableTracks(candidate.index)` through normal track/part/note APIs. Indexes can shift after discard and handles last only one run; use the comparison API rather than guessed track names/order or the original `tl.currentPart()`. Preserve the original, baseline and earlier candidates. Compare the same phrase at the same relative playback position and similar listening level after synthesis, and let the user choose. The user manual section `ai-comparison-workflow` gives the complete workflow and two-run script examples.
+
 Run a short JavaScript program to read and edit the current project — ideal for **bulk, looping, conditional, or computed** edits ("for every note in bars 5–8, raise it an octave and add a harmony a third above" is one loop, far less work than dozens of manual operations).
 
 There are two entry points, sharing the same **object-style** API:
@@ -135,8 +149,8 @@ This family is on the script surface precisely so that "run a script that sets e
 > panel: after the script runs, `Ctrl+Z` will **not** put the old export path back (the undo stack holds
 > project data only). "The whole run is atomic" still holds, though — if the script **throws**, or is run as a
 > **preview**, the host **restores** them.
-> Also: these only say *what* to export with; actually **writing the audio file** is a separate thing
-> (the agent's `export_project` tool) and is not part of the script surface.
+> These are export settings. Full project audio export uses the `project export-audio` command;
+> selected comparison snapshots are captured through `tl.comparison().capture()`.
 
 ---
 

@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TuneLab.Setup.Stub", "TuneL
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TuneLab.Cli", "TuneLab.Cli\TuneLab.Cli.csproj", "{4E729D7F-E690-4E80-9D67-9B4C5D75C962}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TuneLab.SDK.Avalonia", "TuneLab.SDK.Avalonia\TuneLab.SDK.Avalonia.csproj", "{27ED2B9C-96B2-4FF8-932C-B120A41AC746}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -169,6 +171,18 @@ Global
 		{4E729D7F-E690-4E80-9D67-9B4C5D75C962}.Release|x64.Build.0 = Release|Any CPU
 		{4E729D7F-E690-4E80-9D67-9B4C5D75C962}.Release|x86.ActiveCfg = Release|Any CPU
 		{4E729D7F-E690-4E80-9D67-9B4C5D75C962}.Release|x86.Build.0 = Release|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Debug|x64.Build.0 = Debug|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Debug|x86.Build.0 = Debug|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Release|Any CPU.Build.0 = Release|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Release|x64.ActiveCfg = Release|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Release|x64.Build.0 = Release|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Release|x86.ActiveCfg = Release|Any CPU
+		{27ED2B9C-96B2-4FF8-932C-B120A41AC746}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

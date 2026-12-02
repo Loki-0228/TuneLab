@@ -116,6 +116,7 @@ class Program
         TuneLab.Extensions.ExtensionRouting.Init(PathManager.ExtensionRoutingFilePath);
         TuneLab.Extensions.ExtensionActivation.Init(PathManager.ExtensionActivationFilePath);
         TuneLab.Input.Keymap.Init(PathManager.KeybindingsFilePath);
+        TuneLab.Scripting.ScriptLibrary.InstallBundledTools();
 
         // init translation
         TranslationManager.Init(PathManager.TranslationsFolder);

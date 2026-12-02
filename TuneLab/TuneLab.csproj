@@ -25,6 +25,9 @@
 		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
 			<_Parameter1>TuneLab.ScreenshotBot</_Parameter1>
 		</AssemblyAttribute>
+		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+			<_Parameter1>SpectralRepair.Preview</_Parameter1>
+		</AssemblyAttribute>
 		<!-- 命令行（TuneLab.Cli）：命令注册表与线上协议都在这里，故需内部可见。 -->
 		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
 			<_Parameter1>TuneLab.Cli</_Parameter1>
@@ -88,6 +91,7 @@
 	  <ProjectReference Include="..\TuneLab.I18N\TuneLab.I18N.csproj" />
 	  <ProjectReference Include="..\TuneLab.GUI\TuneLab.GUI.csproj" />
 	  <ProjectReference Include="..\TuneLab.SDK\TuneLab.SDK.csproj" />
+	  <ProjectReference Include="..\TuneLab.SDK.Avalonia\TuneLab.SDK.Avalonia.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -95,6 +99,9 @@
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	</ItemGroup>
+    <ItemGroup>
+        <Content Include="..\tools\comparison-scripts\*.js" Link="Resources\Scripts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 
 	<!-- 用户手册随包发布。唯一真相源就是 docs/ 下那一份（Link 只把它落到输出目录，仓库里不留副本）：
 	     手册里的图片写作 images/manual/*.png，故输出目录按同样的相对结构摆，渲染时 baseDir 取 Resources\Manual。

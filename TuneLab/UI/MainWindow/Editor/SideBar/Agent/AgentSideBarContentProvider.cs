@@ -714,7 +714,7 @@ internal sealed class AgentSideBarContentProvider
             if (i > start)
                 // 仍处于失败态的轮：末尾那条带内错误记录由下面的 BuildErrorEntry 渲染（带重试按钮），
                 // 组内不再重复渲染它；已被重试掉的历史错误则照位置行内呈现（留痕）。
-                ctx.View.Content.Children.Add(BuildReplayedTurn(msgs, start, i, aborted: failed || interrupted, skipTrailingError: failed));
+                ctx.View.Content.Children.Add(BuildReplayedTurn(msgs, start, i, session.Id, aborted: failed || interrupted, skipTrailingError: failed));
             // 收场态：出错轮 → 可重试/复制的错误条目（重试仅给最后一轮，其上下文才对得上）；取消轮 → 灰字"已停止"。
             if (failed && turnStart!.Outcome == ChatTurnMessage.OutcomeError)
                 ctx.View.Content.Children.Add(BuildErrorEntry(ctx, turnStart, turnStart.ErrorText, allowRetry: i >= msgs.Count));
@@ -757,7 +757,7 @@ internal sealed class AgentSideBarContentProvider
 
     // 把 [start, end) 区间的助手/工具记录重放进一个 AgentTurnView，重建分步视图（与实时同路径），包进助手容器返回。
     // 重放顺序即存储顺序：每条 assistant 先思考、再正文、再它的工具调用(started)；随后的 tool 记录给出对应结果(finished)。
-    Control BuildReplayedTurn(List<ChatTurnMessage> msgs, int start, int end, bool aborted = false, bool skipTrailingError = false)
+    Control BuildReplayedTurn(List<ChatTurnMessage> msgs, int start, int end, string sessionId, bool aborted = false, bool skipTrailingError = false)
     {
         // 仍失败的轮：末尾那条错误记录归 BuildErrorEntry（带重试），此处跳过以免重复。
         if (skipTrailingError && end - 1 >= start && msgs[end - 1].Role == ChatTurnMessage.RoleError)
@@ -787,7 +787,11 @@ internal sealed class AgentSideBarContentProvider
             }
             if (m.Role == "user") // 组内 user = 轮边界插话：行内重放成用户小气泡（与实时同路径）
             {
-                turn.Apply(new AgentUserInterjection(m.Text));
+                if (m.Attachments is { Count: > 0 })
+                    turn.Apply(new AgentToolEvidence(m.Text, (BuildHistoryParts(sessionId, m) ?? [])
+                        .Where(p => p.Kind == AgentContentKind.Image).ToArray()));
+                else
+                    turn.Apply(new AgentUserInterjection(m.Text));
                 continue;
             }
             if (m.Role == ChatTurnMessage.RoleError) // 带内错误痕迹（已被重试掉的那次失败）：原位留痕、暗色不抢戏
@@ -1040,7 +1044,12 @@ internal sealed class AgentSideBarContentProvider
             };
         // 轨迹里的 user = 轮边界插话（常规首条用户消息由 BeginTurn 在发送时另行写入、不经轨迹）。标记 Interjected 以便重载时行内重放。
         if (m.Role == AgentRole.User)
-            return new ChatTurnMessage { Role = "user", Text = m.Content ?? string.Empty, Interjected = true };
+            return new ChatTurnMessage
+            {
+                Role = "user", Text = m.Content ?? string.Empty, Interjected = true,
+                Attachments = m.Parts?.Where(p => p.Kind == AgentContentKind.Image && p.Data is { Length: > 0 })
+                    .Select(p => new ChatAttachment { Hash = AgentSessionStore.ComputeHash(p.Data!), MediaType = p.MediaType ?? "image/png", Data = p.Data }).ToList()
+            };
         return new ChatTurnMessage
         {
             Role = "assistant",
@@ -2765,7 +2774,8 @@ internal sealed class AgentSideBarContentProvider
         "(2) Before writing your first script in a conversation, call get_script_api once to load the full `tl` API, the handle/tick rules and examples — do not guess method names. " +
         "(3) Do everything else with run_script — reading detail (e.g. print(tl.currentPart().notes())), computing, and all edits. On error the whole run rolls back, so fix the script and re-run rather than patching from a half-applied state. " +
         "Coordinates: positions/durations are ABSOLUTE ticks (tl.ppq = ticks per quarter), pitch is MIDI; get_project_overview addressing is 1-based. " +
-        "Editor state lives on `tl`: tl.currentPart() resolves \"this/the current part\", tl.selectedNotes()/tl.selectedParts() are the user's selection, tl.playhead() is \"here\". The grid is not where the playhead is — snap target ticks with tl.snap(...) when placing notes on the beat. " +
+        "Editor state lives on `tl`: tl.currentPart() resolves \"this/the current part\", part.selectedNotes()/tl.selectedParts() are the user's selection, tl.playhead() is \"here\". The grid is not where the playhead is — snap target ticks with tl.snap(...) when placing notes on the beat. " +
+        AgentComparisonWorkflow.Guidance +
         "Vibrato is overlaid additively on the pitch line: when drawing a pitch line and adding vibrato over the same span, draw ONE continuous pitch line over the whole span and add vibrato on top (part.addVibrato) — never split the pitch line where the vibrato is; and do NOT use VibratoEnvelope to create vibrato (it only scales an existing one). " +
         "ALWAYS narrate in natural language what each script does, and why, before or after running it, so the user follows your actions without reading code. " +
         "NEVER announce an action and then stop: if you say you will do something, do it in the SAME reply by calling the tool — a reply that only promises leaves the user waiting and having to nudge you. " +

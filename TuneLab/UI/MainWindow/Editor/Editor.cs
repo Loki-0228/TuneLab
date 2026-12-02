@@ -146,9 +146,11 @@ internal class Editor : DockPanel, PianoWindow.IDependency, TrackWindow.IDepende
         mSideBarStrip.WidthsCommitted += SaveSidePanelState;
         this.AddDock(mSideBarStrip, Dock.Right);
 
-        this.AddDock(mTrackWindow, Dock.Top);
-        this.AddDock(mFunctionBar, Dock.Top);
-        this.AddDock(mPianoWindow);
+        mMainEditingSurface.AddDock(mTrackWindow, Dock.Top);
+        mMainEditingSurface.AddDock(mFunctionBar, Dock.Top);
+        mMainEditingSurface.AddDock(mPianoWindow);
+        mEditorContent.Children.Add(mMainEditingSurface);
+        this.AddDock(mEditorContent);
 
         MinHeight = mFunctionBar.Height;
 
@@ -158,6 +160,8 @@ internal class Editor : DockPanel, PianoWindow.IDependency, TrackWindow.IDepende
             EditorState.TrackWindowHeight.Value = mTrackWindowHeight;
         };
         ProjectHolder.WillModify.Subscribe(OnProjectWillChange, s);
+        ProjectHolder.WillModify.Subscribe(() => mEmbeddedEditorCompletion?.TrySetResult(null), s);
+        DetachedFromVisualTree += (_, _) => mEmbeddedEditorCompletion?.TrySetResult(null);
         ProjectHolder.Modified.Subscribe(OnProjectChanged, s);
         // 在编 part 被摘除（移动/重排会先 Remove 再 Insert）时暂存到 mDetachedEditingPart——SwitchEditingPart(null)
         // 会清空 mEditingPart，故不能再拿它判断复位；待同一 part（或其轨道）重新插入时据此复位，避免钢琴窗变空。
@@ -556,6 +560,37 @@ internal class Editor : DockPanel, PianoWindow.IDependency, TrackWindow.IDepende
                 : null,
             Execute = () => mPianoWindow.PianoTool.Value = tool,
         }, KeyScope.Editor, new(key));
+    }
+
+    readonly Grid mEditorContent = new();
+    readonly DockPanel mMainEditingSurface = new();
+    TaskCompletionSource<PropertyObject?>? mEmbeddedEditorCompletion;
+
+    // 编辑器占据主内容区，侧栏保留；返回后恢复原来的编排/钢琴视图及其滚动状态。
+    internal async Task<PropertyObject?> OpenEffectEditorAsync(IEffectSynthesisEditor engine, string instanceId, PropertyObject properties,
+        IReadOnlyList<SynthesisRange>? selectedNoteRanges = null)
+    {
+        if (mEmbeddedEditorCompletion != null)
+            throw new InvalidOperationException("请先写回或返回当前效果器编辑器。");
+        var selection = selectedNoteRanges?.ToArray() ?? Array.Empty<SynthesisRange>();
+        var completion = new TaskCompletionSource<PropertyObject?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        mEmbeddedEditorCompletion = completion;
+        Control? view = null;
+        try
+        {
+            view = await engine.CreateEditorAsync(instanceId, properties, selection, result => completion.TrySetResult(result));
+            if (view == null || completion.Task.IsCompleted) return null;
+            mMainEditingSurface.IsVisible = false;
+            mEditorContent.Children.Add(view);
+            view.Focus();
+            return await completion.Task;
+        }
+        finally
+        {
+            if (view != null) { mEditorContent.Children.Remove(view); (view as IDisposable)?.Dispose(); }
+            mMainEditingSurface.IsVisible = true;
+            mEmbeddedEditorCompletion = null;
+        }
     }
 
     string? NoProject() => Project == null ? "no project is open" : null;

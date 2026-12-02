@@ -10,6 +10,12 @@ namespace TuneLab.SDK;
 // 段内寻址 int、全局轴位置 long（全局 0 时刻 = 采样点 0）。
 public interface IEffectSynthesisContext
 {
+    // 当前进程内唯一的 effect 实例身份；同一实例的所有段共享它，供可选编辑器关联缓存。
+    string InstanceId { get; }
+
+    // part 内容原点（Pos）在全局秒轴上的位置。Process 同步前缀读取，worker 不访问活视图。
+    double PartStartTime { get; }
+
     // 本段输入（上游 voice 输出，或链上前一个 effect 的输出）：整段不可分割的只读音频面。
     // Process 被调到即输入已就绪（调度归宿主，无「已提交」脉冲）；Input.RangeModified 是内容变更的
     // 区间账本（可选缓存信息源）。经 Input.Read 按区间拷出（同步前缀物化到处理器自有缓冲）。

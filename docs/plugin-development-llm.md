@@ -14,6 +14,8 @@
 ## 事实清单
 
 ### 包结构
+
+SDK 1.2 开发构建还提供可选 `IEffectSynthesisEditor.CreateEditorAsync(instanceId, properties, completed)`，返回内嵌 Control，经 completed 提交参数快照或取消；UI 契约在单独的 TuneLab.SDK.Avalonia 程序集。`IEffectSynthesisContext.InstanceId` 关联同实例多段缓存，`PartStartTime` 提供 part 内容原点秒位置。见 [effect-editors.md](effect-editors.md)。
 - 插件包 = 一个文件夹；根目录必须有 `manifest.json`。
 - 发布格式 `.tlx` = zip，`manifest.json` 在 zip 根目录。
 - 私有依赖（第三方/原生库）放进包文件夹随包分发；SDK 程序集**不要**放进包。

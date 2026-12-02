@@ -1,0 +1,6 @@
+#nullable enable
+TuneLab.SDK.IEffectSynthesisEditor
+TuneLab.SDK.IEffectSynthesisEditor.CreateEditorAsync(string! instanceId, TuneLab.Foundation.PropertyObject! properties, System.Action<TuneLab.Foundation.PropertyObject?>! completed) -> System.Threading.Tasks.Task<Avalonia.Controls.Control?>!
+TuneLab.SDK.IEffectSynthesisEditor.CreateEditorAsync(string! instanceId, TuneLab.Foundation.PropertyObject! properties, System.Collections.Generic.IReadOnlyList<TuneLab.SDK.SynthesisRange>! selectedNoteRanges, System.Action<TuneLab.Foundation.PropertyObject?>! completed) -> System.Threading.Tasks.Task<Avalonia.Controls.Control?>!
+TuneLab.SDK.IEffectSynthesisEditor.InvalidateEditorProperties(string! instanceId, TuneLab.Foundation.PropertyObject! properties, TuneLab.SDK.SynthesisRange inputRange) -> TuneLab.Foundation.PropertyObject!
+TuneLab.SDK.IEffectSynthesisEditor.ReconcileEditorProperties(string! instanceId, TuneLab.Foundation.PropertyObject! properties) -> TuneLab.Foundation.PropertyObject!

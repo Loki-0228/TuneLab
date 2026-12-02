@@ -23,8 +23,9 @@ internal readonly record struct AgentTurnResult(string Text, AgentTokenUsage? Us
 // 这些扩展字段不在 AgentMessage 上（思考是输出不回发、用量是按调用计、错误标记是 UI 用），故另立宿主类型承载。
 internal sealed class AgentTurnMessage
 {
-    public required AgentRole Role { get; init; }               // Assistant | Tool
+    public required AgentRole Role { get; init; }               // Assistant | Tool | User（插话 / 工具图片）
     public string? Content { get; init; }
+    public IReadOnlyList<AgentContentPart>? Parts { get; init; } // 工具生成的视觉证据，以 user 图文消息送回模型。
     public string? Reasoning { get; init; }                     // 仅 Assistant：思考通道全文（可空）
     public IReadOnlyList<AgentToolCall>? ToolCalls { get; init; } // 仅 Assistant：本次请求的工具调用
     public string? ToolCallId { get; init; }                     // 仅 Tool：回指对应 AgentToolCall.Id
@@ -281,6 +282,8 @@ internal sealed class AgentRunner
                 return new AgentTurnResult(string.Join("\n\n", narration), TurnUsage(), trajectory);
             }
 
+            var evidence = new List<AgentContentPart>();
+            var evidenceNames = new List<string>();
             foreach (var call in reply.ToolCalls)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -289,7 +292,22 @@ internal sealed class AgentRunner
                 bool isError;
                 if (mTools.TryGetValue(call.Name, out var tool))
                 {
-                    try { result = await tool.ExecuteAsync(call.ArgumentsJson, cancellationToken); isError = false; }
+                    try
+                    {
+                        var output = await tool.ExecuteWithContentAsync(call.ArgumentsJson, cancellationToken);
+                        result = output.Text;
+                        isError = false;
+                        if (output.Images is { Count: > 0 })
+                        {
+                            if ((mSession.SupportedInput & AgentModality.Image) != 0)
+                            {
+                                evidence.AddRange(output.Images);
+                                evidenceNames.Add(call.Name + " (" + call.Id + ")");
+                            }
+                            else
+                                result += "\nThe connected model session does not accept images; no visual inspection was performed. Switch to an image-capable model to inspect the generated chart.";
+                        }
+                    }
                     // 用户点停不是工具错误：原先它被下面那个 catch 一并吞成 "Error: The operation was canceled." 记进
                     // 上下文与界面——把用户的停止动作说成工具失败，而且让"点停"的表现分裂（停在工具间隙 → 悬空/结果未知，
                     // 停在执行中 → 记成 error）。这里放它穿出去，交给外层按取消收尾，那次调用便统一成悬空（结果未知）。
@@ -322,6 +340,19 @@ internal sealed class AgentRunner
                     IsError = isError,
                 });
                 TrajectoryAppended?.Invoke();
+            }
+
+            // 先闭合本轮全部 tool_call，再以 user 图文消息提交证据；兼容只允许文本 tool 结果的模型协议。
+            if (evidence.Count > 0)
+            {
+                string label = "Generated visual evidence from " + string.Join(", ", evidenceNames)
+                    + ". Inspect these charts before diagnosing. They are snapshots of rendered audio, not a listening test; timestamps and analysis scales are in the tool result.";
+                var parts = new List<AgentContentPart> { AgentContentPart.OfText(label) };
+                parts.AddRange(evidence);
+                mMessages.Add(new AgentMessage { Role = AgentRole.User, Content = label, Parts = parts });
+                trajectory.Add(new AgentTurnMessage { Role = AgentRole.User, Content = label, Parts = parts });
+                TrajectoryAppended?.Invoke();
+                progress?.Report(new AgentToolEvidence(label, evidence));
             }
 
             // 本轮所有 tool 结果均已配对回灌——安全边界：吃掉用户插话注入续跑（有则重置回合预算）。

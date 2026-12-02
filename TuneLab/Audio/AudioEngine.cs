@@ -87,7 +87,11 @@ internal static class AudioEngine
     // SDL 侧三个事件的落点（具名 = 可退订，理由见 Init 与 Destroy 里的注释）。
     static void OnHandlerProgressChanged()
     {
-        if (IsPlaying)
+        if (mAudioSampleProvider.Playback.ConsumeStopped())
+        {
+            PlayStateChanged?.Invoke(); ProgressChanged?.Invoke();
+        }
+        else if (IsPlaying)
             ProgressChanged?.Invoke();
     }
 
@@ -104,13 +108,14 @@ internal static class AudioEngine
 
     public static void Play()
     {
-        mAudioSampleProvider.IsPlaying = true;
+        mAudioSampleProvider.Playback.Play();
         PlayStateChanged?.Invoke();
     }
 
     public static void Pause()
     {
-        mAudioSampleProvider.IsPlaying = false;
+        mAudioSampleProvider.Playback.Pause();
+        ProgressChanged?.Invoke();
         PlayStateChanged?.Invoke();
     }
 
@@ -119,6 +124,19 @@ internal static class AudioEngine
         mAudioSampleProvider.Seek(time);
         ProgressChanged?.Invoke();
     }
+
+    internal static void ConfigureComparison(ComparisonAudio audio, double origin, double from, double to, bool loop, bool returnOnPause)
+    {
+        mAudioSampleProvider.Playback.Configure(audio, origin, from, to, loop, returnOnPause);
+        ProgressChanged?.Invoke();
+    }
+    internal static void ExitComparison()
+    {
+        if (mAudioSampleProvider.Playback.IsComparing) Pause();
+        mAudioSampleProvider.Playback.Exit();
+    }
+    internal static void ReplaceComparisonAudio(ComparisonAudio previous, ComparisonAudio replacement)
+        => mAudioSampleProvider.Playback.ReplaceAudio(previous, replacement);
 
     public static void AddTrack(IAudioTrack track)
     {
@@ -389,7 +407,7 @@ internal static class AudioEngine
 
     static void OnProgressChanged()
     {
-        if (CurrentTime > AudioGraph.EndTime)
+        if (!mAudioSampleProvider.Playback.IsComparing && CurrentTime > AudioGraph.EndTime)
             Pause();
     }
 
@@ -459,26 +477,15 @@ internal static class AudioEngine
     {
         public AudioGraph AudioGraph => mAudioGraph;
         public AudioPlayer AudioPlayer => mAudioPlayer;
-        public int SampleRate { get => mAudioGraph.SampleRate; set => mAudioGraph.SampleRate = value; }
-        public bool IsPlaying {  get; set; }
-        public double CurrentTime => (double)mGraphPosition / SampleRate;
+        public ComparisonPlayback Playback { get; } = new();
+        public int SampleRate { get => mAudioGraph.SampleRate; set { mAudioGraph.SampleRate = value; Playback.SampleRate = value; } }
+        public bool IsPlaying => Playback.IsPlaying;
+        public double CurrentTime => Playback.Time;
 
         public void Read(float[] buffer, int offset, int count)
         {
-            if (IsPlaying)
-            {
-                lock (mSeekLockObject)
-                {
-                    int position = mGraphPosition;
-                    int endPosition = position + count;
-                    try
-                    {
-                        mAudioGraph.MixData(position, endPosition, true, buffer, offset);
-                    }
-                    catch { }
-                    mGraphPosition = endPosition;
-                }
-            }
+            try { Playback.Read(mAudioGraph, buffer, offset, count); }
+            catch { }
             mAudioPlayer.AddData(count, buffer, offset);
             if (MasterGain == 0)
                 return;
@@ -494,16 +501,11 @@ internal static class AudioEngine
 
         public void Seek(double time)
         {
-            lock (mSeekLockObject)
-            {
-                mGraphPosition = (int)(time * SampleRate);
-            }
+            Playback.Seek(time);
         }
 
         readonly AudioPlayer mAudioPlayer = new();
         readonly AudioGraph mAudioGraph = new();
-        int mGraphPosition = 0;
-        readonly object mSeekLockObject = new();
     }
 
     static IAudioPlaybackHandler? mAudioPlaybackHandler;

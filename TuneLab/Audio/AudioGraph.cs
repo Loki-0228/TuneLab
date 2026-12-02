@@ -29,6 +29,8 @@ internal class AudioGraph()
 
     public IReadOnlyCollection<IAudioTrack> Tracks => mTracks;
 
+    internal bool ContainsTrack(IAudioTrack track) { lock (mTrackLockObject) return mTracks.Contains(track); }
+
     public void AddTrack(IAudioTrack track)
     {
         lock (mTrackLockObject)

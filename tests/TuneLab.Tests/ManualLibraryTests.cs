@@ -1,4 +1,5 @@
 using System.Linq;
+using TuneLab.Agent;
 using TuneLab.Docs;
 using Xunit;
 
@@ -10,6 +11,20 @@ namespace TuneLab.Tests;
 // 手册若丢了锚点注释或章节被改名，这些断言会先叫。
 public class ManualLibraryTests
 {
+    [Fact]
+    public void AiComparisonWorkflowIsAvailableToManualTools()
+    {
+        var section = ManualLibrary.Find(AgentComparisonWorkflow.ManualSection);
+        Assert.NotNull(section);
+        var text = ManualLibrary.ForModel(section!);
+        Assert.Contains("captureSelectedNotes", text);
+        Assert.Contains("editableTracks", text);
+        Assert.Contains("第二轮", text);
+        Assert.Contains("音素", text);
+        Assert.Contains("试听", text);
+        Assert.Contains("用户决定", text);
+    }
+
     [Fact]
     public void ManualIsBundled()
     {

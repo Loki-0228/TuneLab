@@ -24,6 +24,7 @@
 
 | 概念 | 唯一英文符号 | 中文 | 已废弃 / 不要再用 |
 |---|---|---|---|
+| 效果器自定义窗口返回可保存的参数快照 | `IEffectSynthesisEditor` | 效果器编辑器 | 不另造 effect window 插件类型；仍属 effect 能力 |
 | 把只读的引擎产物固化成归用户的可编辑数据 | `Lock*`（`LockPhonemes` / `SynthesisLock` / `lockPitch` / `lockAutomation`） | 固定 | `pin`（脚本面 `pinPhonemes` 已改名；数据层残留 `HasPinnedPhonemes` 属历史，勿扩散） |
 | 引擎在合成时发布的只读参数曲线（及其声明） | `SynthesizedParameter` / `GetSynthesizedParameterConfigs` / `hasSynthesizedParameter` | 合成参数（轨） | `readback`（符号面已清空） |
 | 引擎发布的只读音高曲线 | `SynthesizedPitch` | 合成音高 | — |

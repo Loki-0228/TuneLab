@@ -27,6 +27,7 @@ internal static class CommandRegistry
         new ProjectSaveAsCommand(),
         new ProjectExportCommand(),
         new ProjectExportAudioCommand(),
+        new ProjectInspectAudioCommand(),
         new ScriptListCommand(),
         new ScriptReadCommand(),
         new ScriptInputsCommand(),

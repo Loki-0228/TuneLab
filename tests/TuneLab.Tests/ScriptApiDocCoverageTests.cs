@@ -31,6 +31,7 @@ public class ScriptApiDocCoverageTests
         typeof(ScriptNote), typeof(ScriptPhoneme), typeof(ScriptVibrato), typeof(ScriptEffect),
         typeof(ScriptSoundSource), typeof(ScriptTempo), typeof(ScriptTimeSignature),
         typeof(ScriptPlayhead), typeof(ScriptSelection), typeof(ScriptPianoSelection),
+        typeof(ScriptComparison), typeof(ScriptComparisonVersion),
     ];
 
     // 入参 schema 的构造门面【是全局对象而不是句柄】（`SliderConfig.linear(...)`），但同样是脚本 API，

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TuneLab.Data;
 using TuneLab.Extensions.Effect;
 using TuneLab.Foundation;
@@ -316,6 +317,46 @@ internal class EffectsController : StackPanel
             // 部分 part 缺位不妨碍——只绑有实例的成员，默认值行对缺位 part 天然按默认值参与、写扇出自动跳过。
             if (typesEqual)
             {
+                // 自定义编辑器只操作一个实例；结果仍经宿主的数据层提交，不让插件拿工程写权限。
+                if (mSlotEffects.Count == 1 && EffectManager.GetInitedEngine(mSlotEffects[0].Type) is IEffectSynthesisEditor editor)
+                {
+                    var effect = mSlotEffects[0];
+                    var edit = MakeTextButton("打开编辑器…", 0);
+                    edit.Height = 32;
+                    edit.Margin = new(24, 8);
+                    edit.Clicked += async () =>
+                    {
+                        edit.IsEnabled = false;
+                        var before = effect.Properties.GetInfo();
+                        try
+                        {
+                            var host = owner.GetVisualAncestors().OfType<Editor>().FirstOrDefault()
+                                ?? throw new InvalidOperationException("找不到主编辑区。");
+                            var selection = effect.Part.Notes.Where(note => note.IsSelected)
+                                .Select(note => new SynthesisRange(note.StartTime, note.EndTime)).ToArray();
+                            if (selection.Length == 0)
+                            {
+                                var nearest = effect.Part.Notes.OrderBy(note => Math.Abs(note.StartTime - Audio.AudioEngine.CurrentTime)).FirstOrDefault();
+                                if (nearest != null) selection = [new SynthesisRange(nearest.StartTime, nearest.EndTime)];
+                            }
+                            var result = await host.OpenEffectEditorAsync(editor, effect.Part.RuntimeId + ":" + effect.Id, before, selection);
+                            if (result != null)
+                            {
+                                if (!effect.Part.Effects.Contains(effect) || !effect.Properties.GetInfo().Equals(before))
+                                    throw new InvalidOperationException("效果器已被删除或参数已改变，本次修改未覆盖新的状态。");
+                                effect.Properties.SetInfo(result);
+                                effect.Commit();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Error("Effect editor failed: " + ex);
+                            await owner.ShowMessage("编辑器", ex.Message);
+                        }
+                        finally { edit.IsEnabled = true; }
+                    };
+                    mRoot.Children.Add(edit);
+                }
                 // 参数面板：逐字段绑定到（合并的）effect.Properties，值的下发/写回/撤销刷新全自动；多实例走三态合并数据源。
                 // 条件面板：参数 commit 后按当前值重算整棵 config 并 keyed-diff 到控件树；多实例 config 经多实例 context 由引擎合并。
                 // 按钮作用域 = 本槽的这批 effect 实例（part + 链内 id）；执行完重新询问声明（见 ButtonRoot）。

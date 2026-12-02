@@ -75,6 +75,8 @@ internal sealed class ScriptContext
 
     // ── 给根对象（ScriptApp / ScriptProject）读的底层入口 ──
     internal IProject Project => mProject;
+    ScriptComparison? mComparison;
+    internal ScriptComparison Comparison => mComparison ??= new ScriptComparison(this);
 
     // 本次运行的 JS 引擎。句柄的 getInfo() 要产出【普通 JS 对象/数组】（脚本能 for-of / 下标 / JSON.stringify），
     // 构造它们需要引擎实例，故由宿主建好引擎后回填一次。只在 info 读出方向用到。
@@ -208,16 +210,19 @@ internal sealed class ScriptContext
         mBracketed.Clear();
         if (!rollback && mChanges > 0)
         {
+            mComparison?.PrepareCommit();
             mProject.Commit();
             mExportBackup = null;   // 提交即坐实：设置项不入撤销栈，无需也不该还原
             mTrackExportBackup.Clear();
             mSelectionBackup.Clear();   // 选中态同理：提交后 Ctrl+Z 不该把"选中了什么"退回
             mTrackSelectionCaptured = false;
             mPianoSelectionCaptured = false;
+            mComparison?.Finish(false);
             return true;
         }
         mProject.DiscardTo(mStartHead);
         RestoreNonUndoableSettings();   // 命令栈之外的写（导出设置）由本类自己还原
+        mComparison?.Finish(true);
         return false;
     }
 
@@ -233,6 +238,7 @@ internal sealed class ScriptContext
     // 有不合法的写入则返回报错（逐条点名到对象与键），调用方据此整体回滚；全部合法返回 null。
     internal string? ValidatePropertyWrites()
     {
+        if (mComparison?.Validate() is { } comparisonError) return comparisonError;
         var errors = new List<string>();
         var schemas = new Dictionary<DataPropertyObject, (ObjectConfig? Config, string? Error)>();
         foreach (var write in mPropertyWrites.Values)

@@ -40,6 +40,19 @@ public class AgentGuidanceTextTests
     static readonly HashSet<string> NotToolNames = [];
 
     [Fact]
+    public void BuiltInAndConnectedExternalAgentsShareEditableComparisonWorkflow()
+    {
+        Assert.Contains(AgentComparisonWorkflow.Guidance, AgentSideBarContentProvider.SystemPrompt);
+        foreach (bool enabled in new[] { true, false })
+            Assert.Contains(AgentComparisonWorkflow.Guidance, ExternalAgentOnboarding.Build(FakeExecutable, enabled));
+        Assert.Contains("baseline A", AgentComparisonWorkflow.Guidance);
+        Assert.Contains("candidate B", AgentComparisonWorkflow.Guidance);
+        Assert.Contains("editable", AgentComparisonWorkflow.Guidance);
+        Assert.Contains("Read-only inspection", AgentComparisonWorkflow.Guidance);
+        Assert.Contains("save only when asked", AgentComparisonWorkflow.Guidance);
+    }
+
+    [Fact]
     public void EveryNamedToolExists()
     {
         var tools = ToolNames();

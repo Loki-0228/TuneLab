@@ -22,6 +22,8 @@ TuneLab.SDK.IDialogService.PromptInputs(string! title, System.Func<TuneLab.Found
 TuneLab.SDK.IDialogService.PromptInputs(string! title, TuneLab.SDK.ObjectConfig! config) -> System.Threading.Tasks.Task<TuneLab.Foundation.PropertyObject?>!
 TuneLab.SDK.IDialogService.RunWithProgress(string! title, System.Func<TuneLab.SDK.IProgressReporter!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work) -> System.Threading.Tasks.Task!
 TuneLab.SDK.IDialogService.ShowMessage(string! title, string! message) -> System.Threading.Tasks.Task!
+TuneLab.SDK.IEffectSynthesisContext.InstanceId.get -> string!
+TuneLab.SDK.IEffectSynthesisContext.PartStartTime.get -> double
 TuneLab.SDK.IInstrumentSynthesisContext.InvalidateNotes(System.Collections.Generic.IEnumerable<string!>! noteIds) -> void
 TuneLab.SDK.IInstrumentSynthesisContext.InvalidatePart() -> void
 TuneLab.SDK.IInstrumentSynthesisContext.PartId.get -> string!
