@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -524,7 +524,7 @@ internal static class AudioEngine
 
     static void OnProgressChanged()
     {
-        if (!mAudioSampleProvider.Playback.IsComparing && CurrentTime > AudioGraph.EndTime)
+        if (IsPlaying && !mAudioSampleProvider.Playback.IsComparing && CurrentTime > AudioGraph.EndTime)
             Pause();
     }
 
